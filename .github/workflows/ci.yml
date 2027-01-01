@@ -4,7 +4,6 @@ permissions: { contents: read }
 jobs:
   processing:
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -35,7 +34,7 @@ jobs:
           for name in AskAQuestion BarsFromTheWeb; do
             cp -r ~/sketchbook/libraries/Automatio/examples/$name /tmp/$name; mkdir -p /tmp/$name/data; cp test/TestSketch/data/automatio-key.txt /tmp/$name/data/
             sed -i 's#web = new Automatio(this);#web = new Automatio(this); web.server("http://127.0.0.1:9000");#' /tmp/$name/$name.pde
-            sed -i "0,/background(250);/s##background(250); if (frameCount == 900) { saveFrame(\"$PWD/out/$name.png\"); exit(); }#" /tmp/$name/$name.pde
+            sed -i "0,/background(250);/s##if (frameCount == 900) { saveFrame(\"$PWD/out/$name.png\"); exit(); } background(250);#" /tmp/$name/$name.pde
             timeout 120 xvfb-run -a /tmp/Processing/bin/Processing cli --sketch=/tmp/$name --output=/tmp/build-$name --force --run
             ls -la out/$name*.png
           done

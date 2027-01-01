@@ -27,7 +27,7 @@ import processing.data.TableRow;
  * <p>Every answer uses credits of your Automatio account, so one sketch asks 20 questions at most until it is started
  * again, see {@link #maxQuestions}.
  */
-public class Automatio {
+public final class Automatio {
   /** The version of this library. */
   public static final String VERSION = "1.0.0";
 

@@ -6,6 +6,9 @@ LOG = open("sent.jsonl", "a", buffering=1)
 jobs = {}
 RIVERS = [["Volga", 3531], ["Danube", 2850], ["Ural", 2428], ["Dnieper", 2201], ["Don", 1870], ["Caf\u00e9", None]]
 
+# The real answer of 1 January 2027 to the question of the example BarsFromTheWeb.
+REAL = [["Volga", 3530], ["Danube", 2850], ["Ural", 2428], ["Dnieper", 2290], ["Don", 1870], ["Pechora", 1809]]
+
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def reply(self, code, body):
@@ -28,7 +31,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(200, {"status": "failed", "result": None, "creditsSpent": 3})
         text = 'Caf\u00e9 "Zur Br\u00fccke"\nopens at 9 \u20ac.'
         if "JSON array" in goal:
-            text = "I found nothing." if "NOTABLE" in goal else "```json\n" + json.dumps(RIVERS, ensure_ascii=False) + "\n```"
+            rows = REAL if "the longest first" in goal else RIVERS
+            text = "I found nothing." if "NOTABLE" in goal else "```json\n" + json.dumps(rows, ensure_ascii=False) + "\n```"
         self.reply(200, {"status": "completed", "result": text, "creditsSpent": 57})
 
     def do_POST(self):
