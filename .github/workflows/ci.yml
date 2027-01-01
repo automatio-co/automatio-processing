@@ -1,0 +1,44 @@
+name: CI
+on: { push: { branches: [main], paths-ignore: ["docs/**"] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  processing:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: "4.5.8", zip: "processing-1436-4.5.8/processing-4.5.8-linux-x64-portable.zip" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Build
+        run: |
+          curl -fsSL "https://github.com/processing/processing4/releases/download/${{ matrix.zip }}" -o /tmp/p.zip && unzip -q /tmp/p.zip -d /tmp
+          bash build.sh "$(ls /tmp/Processing/lib/app/core-4*.jar)"
+          unzip -l dist/Automatio.zip | tail -40
+      - name: Work it in Processing
+        run: |
+          sudo apt-get install -yq xvfb > /dev/null
+          mkdir -p ~/sketchbook/libraries out && unzip -q dist/Automatio.zip -d ~/sketchbook/libraries
+          mkdir -p ~/.config/processing && echo "sketchbook.path.four=$HOME/sketchbook" > ~/.config/processing/preferences.txt
+          (cd test && python3 stand_in.py &)
+          run() { timeout 240 xvfb-run -a /tmp/Processing/bin/Processing cli --sketch="$1" --output=/tmp/build-$2 --force --run; }
+          run "$PWD/test/TestSketch" test 2>&1 | tee out/test.txt
+          (cd test && python3 read.py)
+          grep -q "DONE: all passed" out/test.txt
+      - name: The examples run and draw
+        run: |
+          for name in AskAQuestion BarsFromTheWeb; do
+            cp -r ~/sketchbook/libraries/Automatio/examples/$name /tmp/$name; mkdir -p /tmp/$name/data; cp test/TestSketch/data/automatio-key.txt /tmp/$name/data/
+            sed -i 's#web = new Automatio(this);#web = new Automatio(this); web.server("http://127.0.0.1:9000");#' /tmp/$name/$name.pde
+            sed -i "0,/background(250);/s##background(250); if (frameCount == 900) { saveFrame(\"$PWD/out/$name.png\"); exit(); }#" /tmp/$name/$name.pde
+            timeout 120 xvfb-run -a /tmp/Processing/bin/Processing cli --sketch=/tmp/$name --output=/tmp/build-$name --force --run
+            ls -la out/$name*.png
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: out, path: "out\ndist/Automatio.zip\ndist/Automatio.txt" }
